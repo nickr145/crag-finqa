@@ -3,8 +3,9 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # API and Model Configuration
-    CLAUDE_MODEL: str = "claude-3-5-sonnet-20241022"
+    CLAUDE_MODEL: str = "claude-sonnet-5"
     ANTHROPIC_API_KEY: str
+    ANTHROPIC_WORKSPACE_ID: str | None = None  # required for identity-linked (SSO) API keys
 
     # CRAG Confidence Thresholds
     THRESHOLD_HIGH: float = 0.5  # Score >= 0.5 -> CORRECT

@@ -1,18 +1,48 @@
 import re
 import math
+from typing import List
+
+_SCALE_WORDS = {
+    "thousand": 1e3,
+    "million": 1e6,
+    "billion": 1e9,
+    "trillion": 1e12,
+}
+
+_NUMBER_RE = re.compile(
+    r"([-+]?(?:\d*\.\d+|\d+))\s*(thousand|million|billion|trillion)?",
+    re.IGNORECASE,
+)
+
+
+def _extract_numbers(text: str) -> List[float]:
+    """Extract numeric values, scaling word suffixes like 'million'/'billion' into raw magnitude."""
+    values = []
+    for num_str, scale in _NUMBER_RE.findall(text.replace(",", "")):
+        try:
+            value = float(num_str)
+        except ValueError:
+            continue
+        if scale:
+            value *= _SCALE_WORDS[scale.lower()]
+        values.append(value)
+    return values
 
 
 def numeric_tolerance_match(pred: str, gold: str, rel_tol: float = 1e-2) -> bool:
     """Evaluate financial numerical accuracy with relative tolerance matching."""
-    pred_nums = re.findall(r"[-+]?\d*\.\d+|\d+", pred.replace(",", ""))
-    gold_nums = re.findall(r"[-+]?\d*\.\d+|\d+", gold.replace(",", ""))
+    pred_nums = _extract_numbers(pred)
+    gold_nums = _extract_numbers(gold)
 
     if not pred_nums or not gold_nums:
         return pred.lower().strip() == gold.lower().strip()
 
-    try:
-        val_pred = float(pred_nums[0])
-        val_gold = float(gold_nums[0])
-        return math.isclose(val_pred, val_gold, rel_tol=rel_tol)
-    except ValueError:
-        return False
+    val_gold = gold_nums[0]
+
+    # Claude's free-text answer often restates other figures (e.g. a year)
+    # before the actual value, so check every extracted number against gold
+    # rather than assuming the first one is the answer.
+    for candidate in pred_nums:
+        if math.isclose(candidate, val_gold, rel_tol=rel_tol):
+            return True
+    return False

@@ -14,7 +14,7 @@ def load_processed_corpus(num_samples: int = 35) -> pd.DataFrame:
 
     for item in raw_data:
         full_ctx = parse_financial_markdown(
-            f"{item['pre_text']}\n[TABLE]\n{item['post_text']}"
+            item["pre_text"], item["post_text"], item["table"]
         )
         processed.append(
             {

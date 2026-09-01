@@ -3,7 +3,14 @@ from anthropic import AsyncAnthropic
 from typing import List
 from config.settings import settings
 
-async_client = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+_workspace_headers = (
+    {"anthropic-workspace-id": settings.ANTHROPIC_WORKSPACE_ID}
+    if settings.ANTHROPIC_WORKSPACE_ID
+    else {}
+)
+async_client = AsyncAnthropic(
+    api_key=settings.ANTHROPIC_API_KEY, default_headers=_workspace_headers
+)
 
 
 async def batch_score_documents(query: str, docs: List[str]) -> List[float]:

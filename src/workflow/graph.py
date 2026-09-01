@@ -6,7 +6,14 @@ from src.evaluation.scorer import batch_score_documents
 from src.retrieval.sec_edgar import search_live_sec_filings
 from config.settings import settings
 
-sync_client = Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+_workspace_headers = (
+    {"anthropic-workspace-id": settings.ANTHROPIC_WORKSPACE_ID}
+    if settings.ANTHROPIC_WORKSPACE_ID
+    else {}
+)
+sync_client = Anthropic(
+    api_key=settings.ANTHROPIC_API_KEY, default_headers=_workspace_headers
+)
 
 
 def build_crag_graph(retriever):
