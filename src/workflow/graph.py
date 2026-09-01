@@ -1,5 +1,4 @@
-import asyncio
-from anthropic import Anthropic
+from anthropic import AsyncAnthropic
 from langgraph.graph import StateGraph, END
 from src.workflow.state import CRAGState
 from src.evaluation.scorer import batch_score_documents
@@ -11,7 +10,7 @@ _workspace_headers = (
     if settings.ANTHROPIC_WORKSPACE_ID
     else {}
 )
-sync_client = Anthropic(
+async_client = AsyncAnthropic(
     api_key=settings.ANTHROPIC_API_KEY, default_headers=_workspace_headers
 )
 
@@ -23,8 +22,8 @@ def build_crag_graph(retriever):
         results = retriever.search(state["query"], top_k=settings.HYBRID_TOP_K)
         return {"documents": [r[0] for r in results]}
 
-    def evaluate_node(state: CRAGState):
-        scores = asyncio.run(batch_score_documents(state["query"], state["documents"]))
+    async def evaluate_node(state: CRAGState):
+        scores = await batch_score_documents(state["query"], state["documents"])
         mean_score = sum(scores) / len(scores) if scores else 0.0
 
         if mean_score >= settings.THRESHOLD_HIGH:
@@ -44,9 +43,9 @@ def build_crag_graph(retriever):
         top_doc = state["documents"][0] if state["documents"] else ""
         return {"refined_context": top_doc[:1500]}
 
-    def generate_node(state: CRAGState):
+    async def generate_node(state: CRAGState):
         prompt = f"""Context:\n{state['refined_context']}\n\nQuestion: {state['query']}\nProvide a clear, accurate numerical/financial answer."""
-        response = sync_client.messages.create(
+        response = await async_client.messages.create(
             model=settings.CLAUDE_MODEL,
             max_tokens=200,
             messages=[{"role": "user", "content": prompt}],

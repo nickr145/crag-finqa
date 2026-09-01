@@ -1,5 +1,3 @@
-import asyncio
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from src.data.loader import load_processed_corpus
@@ -28,10 +26,9 @@ class QueryResponse(BaseModel):
 @app.post("/v1/query", response_model=QueryResponse)
 async def handle_query(req: QueryRequest):
     try:
-        # crag_graph.invoke() calls asyncio.run() internally (see evaluate_node),
-        # which would raise RuntimeError if executed directly on this coroutine's
-        # already-running event loop. Run it on a worker thread instead.
-        output = await asyncio.to_thread(crag_graph.invoke, {"query": req.query})
+        # evaluate_node and generate_node are native async nodes now, so the
+        # graph must be driven with ainvoke() rather than the sync invoke().
+        output = await crag_graph.ainvoke({"query": req.query})
         return QueryResponse(
             query=output["query"],
             action=output["action"],

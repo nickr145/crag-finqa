@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from src.data.loader import load_processed_corpus
 from src.retrieval.hybrid import ProductionRetriever
@@ -10,7 +12,9 @@ def test_crag_flow_execution():
     retriever = ProductionRetriever(df["context"].tolist())
     graph = build_crag_graph(retriever)
 
-    result = graph.invoke({"query": "What is the operating income for 2018?"})
+    # evaluate_node/generate_node are native async nodes, so the graph must
+    # be driven with ainvoke() rather than the sync invoke().
+    result = asyncio.run(graph.ainvoke({"query": "What is the operating income for 2018?"}))
 
     assert "action" in result
     assert result["action"] in ["CORRECT", "INCORRECT", "AMBIGUOUS"]
