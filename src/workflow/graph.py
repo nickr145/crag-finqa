@@ -51,7 +51,10 @@ def build_crag_graph(retriever):
             max_tokens=200,
             messages=[{"role": "user", "content": prompt}],
         )
-        return {"final_answer": response.content[0].text.strip()}
+        # claude-sonnet-5 can prepend a ThinkingBlock before the TextBlock,
+        # so pull out only text blocks rather than assuming content[0] is text.
+        text = "".join(b.text for b in response.content if b.type == "text").strip()
+        return {"final_answer": text}
 
     def route_action(state: CRAGState):
         if state["action"] == "INCORRECT":
