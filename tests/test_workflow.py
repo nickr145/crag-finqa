@@ -4,6 +4,7 @@ from src.retrieval.hybrid import ProductionRetriever
 from src.workflow.graph import build_crag_graph
 
 
+@pytest.mark.live
 def test_crag_flow_execution():
     df = load_processed_corpus(num_samples=3)
     retriever = ProductionRetriever(df["context"].tolist())
